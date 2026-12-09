@@ -8,7 +8,11 @@ public class StudentUser extends User {
     private boolean strictBudgetMode;
 
     public StudentUser(String userId, String name, double monthlyBudget, boolean strictBudgetMode) {
-        super(userId, name);
+        this(userId, name, monthlyBudget, strictBudgetMode, "1234");
+    }
+
+    public StudentUser(String userId, String name, double monthlyBudget, boolean strictBudgetMode, String password) {
+        super(userId, name, password);
         this.monthlyBudget = monthlyBudget;
         this.strictBudgetMode = strictBudgetMode;
     }
@@ -42,7 +46,8 @@ public class StudentUser extends User {
     @Override
     public String toFileLine() {
         return "STUDENT|" + Transaction.sanitizePipe(userId) + "|" + Transaction.sanitizePipe(name)
-                + "|" + Transaction.formatMoney(monthlyBudget) + "|" + strictBudgetMode;
+                + "|" + Transaction.formatMoney(monthlyBudget) + "|" + strictBudgetMode
+                + "|" + Transaction.sanitizePipe(password);
     }
 
     @Override

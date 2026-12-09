@@ -4,10 +4,63 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UM PocketWise — Student Budget &amp; Subscriptions</title>
-  <link rel="stylesheet" href="/styles.css?v=4" />
+  <link rel="stylesheet" href="/styles.css?v=6" />
 </head>
 <body>
-  <header class="topbar">
+  <!-- PRIVATE AUTH SCREEN (Shown until signed in) -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo auth-logo">PW</div>
+        <h1>UM PocketWise</h1>
+        <p class="auth-tagline">Your Money. Your Clarity. Private personal finance tracking.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" id="tabSignInBtn">Sign In</button>
+        <button type="button" class="auth-tab" id="tabSignUpBtn">Create Account</button>
+      </div>
+
+      <div id="authError" class="auth-error hidden" role="alert"></div>
+
+      <form id="loginForm" class="form-stack">
+        <label class="field">
+          <span>Account Name or ID</span>
+          <input type="text" id="loginIdentifier" placeholder="e.g. your name or U001" required autocomplete="username" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="loginPassword" placeholder="Enter your password" required autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn btn-primary">Sign In</button>
+        <button type="button" class="btn-demo-link" id="tryDemoBtn">
+          Or explore with Demo Account (Aina · U001) →
+        </button>
+      </form>
+
+      <form id="registerForm" class="form-stack hidden">
+        <label class="field">
+          <span>Your Name</span>
+          <input type="text" id="regName" placeholder="e.g. Jie Jia" required autocomplete="name" />
+        </label>
+        <label class="field">
+          <span>Create Password (min 4 characters)</span>
+          <input type="password" id="regPassword" placeholder="Choose a private password" required minlength="4" autocomplete="new-password" />
+        </label>
+        <label class="field">
+          <span>Monthly Budget Limit (RM)</span>
+          <input type="text" id="regBudget" value="800.00" placeholder="e.g. 800.00" required />
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="regStrict" checked />
+          <span><strong>Strict Budget Mode:</strong> block expenses exceeding your monthly cap</span>
+        </label>
+        <button type="submit" class="btn btn-primary">Create Private Account</button>
+      </form>
+    </div>
+  </section>
+
+  <header class="topbar hidden" id="appHeader">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-logo">PW</div>
@@ -21,16 +74,13 @@
           <span class="status-dot"></span>
           <span id="storageStatusText">0 records</span>
         </div>
-        <label class="user-picker">
-          <span>Active Account</span>
-          <select id="userSelect"></select>
-        </label>
-        <button type="button" class="btn btn-new-profile" id="openNewProfileBtn">+ New Profile</button>
+        <div class="user-badge" id="activeUserBadge">Signed In</div>
+        <button type="button" class="btn btn-secondary btn-logout" id="logoutBtn">Sign Out</button>
       </div>
     </div>
   </header>
 
-  <main class="container">
+  <main class="container hidden" id="appMain">
     <!-- Live feedback & Custom Exception Banner -->
     <div id="alertBanner" class="alert-banner hidden" role="alert">
       <div class="alert-content">
@@ -549,6 +599,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=5"></script>
+  <script src="/app.js?v=6"></script>
 </body>
 </html>

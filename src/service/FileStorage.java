@@ -123,9 +123,11 @@ public class FileStorage {
                 if ("STUDENT".equals(role)) {
                     double budget = parseDoubleStrict(parts[3], "users.txt line " + lineNo);
                     boolean strict = parts.length >= 5 && Boolean.parseBoolean(parts[4].trim());
-                    manager.addUser(new StudentUser(parts[1].trim(), parts[2].trim(), budget, strict));
+                    String pwd = (parts.length >= 6 && !parts[5].trim().isEmpty()) ? parts[5].trim() : "1234";
+                    manager.addUser(new StudentUser(parts[1].trim(), parts[2].trim(), budget, strict, pwd));
                 } else if ("ADMIN".equals(role)) {
-                    manager.addUser(new AdminUser(parts[1].trim(), parts[2].trim(), parts[3].trim()));
+                    String pwd = (parts.length >= 5 && !parts[4].trim().isEmpty()) ? parts[4].trim() : "admin123";
+                    manager.addUser(new AdminUser(parts[1].trim(), parts[2].trim(), parts[3].trim(), pwd));
                 } else {
                     throw new InvalidDataFormatException(
                             "Unknown user role '" + role + "' at users.txt line " + lineNo);

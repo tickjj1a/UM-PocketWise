@@ -71,8 +71,19 @@ public class BudgetManager {
 
     public StudentUser registerStudent(String name, double monthlyBudget, boolean strictBudgetMode)
             throws InvalidDataFormatException, InvalidAmountException, StorageFullException {
+        return registerStudent(name, monthlyBudget, strictBudgetMode, "1234");
+    }
+
+    public StudentUser registerStudent(String name, double monthlyBudget, boolean strictBudgetMode, String password)
+            throws InvalidDataFormatException, InvalidAmountException, StorageFullException {
         if (name == null || name.trim().isEmpty()) {
             throw new InvalidDataFormatException("Student name cannot be blank.");
+        }
+        if (password == null || password.trim().length() < 4) {
+            throw new InvalidDataFormatException("Password must be at least 4 characters long.");
+        }
+        if (findUserByLogin(name.trim()) != null) {
+            throw new InvalidDataFormatException("An account with this name already exists. Please sign in or choose another name.");
         }
         if (Double.isNaN(monthlyBudget) || Double.isInfinite(monthlyBudget)
                 || monthlyBudget <= 0.0 || monthlyBudget > 100000.0) {
@@ -80,9 +91,27 @@ public class BudgetManager {
                     "Monthly budget must be between RM 0.01 and RM 100,000.00.", monthlyBudget);
         }
         String newId = generateNextStudentId();
-        StudentUser created = new StudentUser(newId, name.trim(), monthlyBudget, strictBudgetMode);
+        StudentUser created = new StudentUser(newId, name.trim(), monthlyBudget, strictBudgetMode, password.trim());
         addUser(created);
         return created;
+    }
+
+    public User findUserByLogin(String identifier) {
+        if (identifier == null || identifier.trim().isEmpty()) {
+            return null;
+        }
+        String q = identifier.trim();
+        for (int i = 0; i < userCount; i++) {
+            if (users[i].getUserId().equalsIgnoreCase(q) || users[i].getName().equalsIgnoreCase(q)) {
+                return users[i];
+            }
+        }
+        return null;
+    }
+
+    public Transaction findTransactionById(String id) {
+        int idx = findTransactionIndexById(id);
+        return idx == -1 ? null : transactions[idx];
     }
 
     public User findUserById(String userId) {

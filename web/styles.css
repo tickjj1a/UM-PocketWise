@@ -1024,3 +1024,125 @@ tr:hover td {
   .kpi-grid { grid-template-columns: 1fr; }
   .form-row { grid-template-columns: 1fr; }
 }
+
+/* =========================================================
+   PRIVATE AUTH SCREEN & USER BADGE
+   ========================================================= */
+.auth-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(229, 145, 165, 0.22), transparent 45%),
+    radial-gradient(circle at 82% 80%, rgba(244, 184, 162, 0.20), transparent 46%),
+    #faf6f3;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border: 1px solid #ece1da;
+  border-radius: 24px;
+  padding: 32px 28px;
+  box-shadow: 0 24px 64px rgba(46, 22, 36, 0.10);
+}
+
+.auth-brand {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.auth-logo {
+  margin: 0 auto 12px;
+  width: 52px;
+  height: 52px;
+  font-size: 20px;
+}
+
+.auth-brand h1 {
+  font-size: 26px;
+  margin: 0;
+  color: #1d1721;
+}
+
+.auth-tagline {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #6c5f6b;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #faf5f2;
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid #ece1da;
+  margin-bottom: 18px;
+}
+
+.auth-tab {
+  border: none;
+  background: transparent;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: #6c5f6b;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.auth-tab.active {
+  background: #ffffff;
+  color: #a84e5f;
+  box-shadow: 0 4px 12px rgba(46, 22, 36, 0.08);
+}
+
+.auth-error {
+  background: #fde9ec;
+  border: 1px solid #f2b7c0;
+  color: #b42336;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.btn-demo-link {
+  background: transparent;
+  border: none;
+  color: #a84e5f;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 4px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.btn-demo-link:hover {
+  text-decoration: underline;
+}
+
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f9e7eb;
+  color: #a84e5f;
+  border: 1px solid #e6b5c0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.btn-logout {
+  padding: 7px 14px;
+  font-size: 13px;
+}

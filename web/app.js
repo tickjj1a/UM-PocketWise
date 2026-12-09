@@ -1,8 +1,51 @@
 (() => {
-  let currentUserId = "U001";
+  let authToken = localStorage.getItem("pw_auth_token") || "";
+  let currentUserId = "";
   let cachedState = null;
 
   const $ = (id) => document.getElementById(id);
+
+  function showAuthScreen(message = "") {
+    $("authScreen").classList.remove("hidden");
+    $("appHeader").classList.add("hidden");
+    $("appMain").classList.add("hidden");
+    const err = $("authError");
+    if (message) {
+      err.textContent = message;
+      err.classList.remove("hidden");
+    } else {
+      err.classList.add("hidden");
+    }
+  }
+
+  function showAppScreen() {
+    $("authScreen").classList.add("hidden");
+    $("appHeader").classList.remove("hidden");
+    $("appMain").classList.remove("hidden");
+  }
+
+  function clearSession(msg = "") {
+    authToken = "";
+    currentUserId = "";
+    cachedState = null;
+    localStorage.removeItem("pw_auth_token");
+    if ($("subChatMessages")) {
+      $("subChatMessages").innerHTML = `<div class="chat-msg ai">Hello! Ask me anything about your recurring subscriptions, usage limits, or bills.</div>`;
+    }
+    showAuthScreen(msg);
+  }
+
+  async function apiFetch(url, options = {}) {
+    const headers = Object.assign({}, options.headers || {});
+    if (authToken) {
+      headers["X-Auth-Token"] = authToken;
+    }
+    const res = await fetch(url, Object.assign({}, options, { headers }));
+    if (res.status === 401 && url !== "/api/login" && url !== "/api/register") {
+      clearSession("Your session expired. Please sign in again.");
+    }
+    return res;
+  }
 
   function formatRM(value) {
     const num = Number(value) || 0;
@@ -41,22 +84,22 @@
   }
 
   async function loadState() {
-    const res = await fetch(`/api/state?userId=${encodeURIComponent(currentUserId)}`);
+    if (!authToken) {
+      showAuthScreen();
+      return;
+    }
+    const res = await apiFetch("/api/state");
+    if (!res.ok) return;
     const data = await res.json();
     cachedState = data;
 
-    // Populate account switcher
-    const select = $("userSelect");
-    select.innerHTML = "";
-    data.users.forEach((u) => {
-      const opt = document.createElement("option");
-      opt.value = u.userId;
-      opt.textContent = `${u.name} [${u.role}]`;
-      if (data.activeUser && u.userId === data.activeUser.userId) {
-        opt.selected = true;
+    if (data.activeUser) {
+      currentUserId = data.activeUser.userId;
+      if ($("activeUserBadge")) {
+        $("activeUserBadge").textContent = `${data.activeUser.name} (${data.activeUser.userId})`;
       }
-      select.appendChild(opt);
-    });
+    }
+    showAppScreen();
 
     const txCount = Array.isArray(data.transactions) ? data.transactions.length : 0;
     $("storageStatusText").textContent = `${txCount} ${txCount === 1 ? "record" : "records"}`;
@@ -69,7 +112,7 @@
       await loadAdminSummary();
     } else {
       renderStudentDashboard(data);
-      await Promise.all([loadAiAdvice(), loadFilePreviews(), loadSubscriptions(), loadInvoices()]);
+      await Promise.all([loadAiAdvice(), loadSubscriptions(), loadInvoices()]);
     }
   }
 
@@ -169,7 +212,8 @@
   }
 
   async function loadAiAdvice() {
-    const res = await fetch(`/api/ai-advice?userId=${encodeURIComponent(currentUserId)}`);
+    const res = await apiFetch("/api/ai-advice");
+    if (!res.ok) return;
     const data = await res.json();
     if (data.error) return;
 
@@ -225,7 +269,8 @@
 
   async function loadSubscriptions() {
     if (!$("subTableBody")) return;
-    const res = await fetch(`/api/subscriptions?userId=${encodeURIComponent(currentUserId)}`);
+    const res = await apiFetch("/api/subscriptions");
+    if (!res.ok) return;
     const list = await res.json();
 
     $("navSubsCount").textContent = list.length;
@@ -287,7 +332,8 @@
 
   async function loadInvoices() {
     if (!$("subInvoiceBody")) return;
-    const res = await fetch(`/api/invoices?userId=${encodeURIComponent(currentUserId)}`);
+    const res = await apiFetch("/api/invoices");
+    if (!res.ok) return;
     const list = await res.json();
     $("subKpiInvoices").textContent = list.length;
 
@@ -309,14 +355,14 @@
   }
 
   async function deleteSubscriptionById(id) {
-    const res = await fetch(`/api/subscriptions?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/subscriptions?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     const data = await res.json();
     if (!res.ok || data.error) {
       showAlert("error", data.exception || "SubscriptionNotFoundException", data.message);
       return;
     }
     showAlert("success", "DELETED", data.message);
-    await Promise.all([loadSubscriptions(), loadFilePreviews()]);
+    await loadSubscriptions();
   }
 
   async function generateSubscriptionBill(id) {
@@ -324,9 +370,8 @@
     const body = new URLSearchParams({
       id: String(id),
       syncToBudget: String(syncToBudget),
-      userId: currentUserId,
     });
-    const res = await fetch("/api/bill", {
+    const res = await apiFetch("/api/bill", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString(),
@@ -357,10 +402,10 @@
     chat.scrollTop = chat.scrollHeight;
 
     try {
-      const res = await fetch("/api/ai", {
+      const res = await apiFetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ prompt: q, userId: currentUserId }).toString(),
+        body: new URLSearchParams({ prompt: q }).toString(),
       });
       const data = await res.json();
       if (data.mode && $("subAiModeLabel")) {
@@ -374,7 +419,8 @@
   }
 
   async function loadAdminSummary() {
-    const res = await fetch("/api/admin/summary");
+    const res = await apiFetch("/api/admin/summary");
+    if (!res.ok) return;
     const data = await res.json();
 
     $("adminStudentCount").textContent = data.studentCount;
@@ -399,7 +445,7 @@
 
   async function submitTransaction(payload) {
     const body = new URLSearchParams(payload);
-    const res = await fetch("/api/transactions", {
+    const res = await apiFetch("/api/transactions", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString(),
@@ -415,7 +461,7 @@
   }
 
   async function deleteTransaction(id) {
-    const res = await fetch(`/api/transactions?id=${encodeURIComponent(id)}`, {
+    const res = await apiFetch(`/api/transactions?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
     const data = await res.json();
@@ -442,16 +488,17 @@
 
   $("alertCloseBtn").addEventListener("click", hideAlert);
 
-  $("userSelect").addEventListener("change", (e) => {
-    currentUserId = e.target.value;
-    hideAlert();
-    loadState();
-  });
+  if ($("userSelect")) {
+    $("userSelect").addEventListener("change", (e) => {
+      currentUserId = e.target.value;
+      hideAlert();
+      loadState();
+    });
+  }
 
   $("txForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const ok = await submitTransaction({
-      userId: currentUserId,
       type: $("txType").value,
       amount: $("txAmount").value,
       date: $("txDate").value,
@@ -471,11 +518,10 @@
   $("budgetForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const body = new URLSearchParams({
-      userId: currentUserId,
       monthlyBudget: $("budgetInput").value,
       strictBudgetMode: String($("strictModeCheckbox").checked),
     });
-    const res = await fetch("/api/budget", {
+    const res = await apiFetch("/api/budget", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: body.toString(),
@@ -521,12 +567,116 @@
     $("newProfileModal").classList.add("hidden");
   }
 
-  $("openNewProfileBtn").addEventListener("click", openNewProfileModal);
-  $("closeNewProfileBtn").addEventListener("click", closeNewProfileModal);
-  $("cancelNewProfileBtn").addEventListener("click", closeNewProfileModal);
-  $("newProfileModal").addEventListener("click", (e) => {
-    if (e.target === $("newProfileModal")) closeNewProfileModal();
-  });
+  if ($("openNewProfileBtn")) {
+    $("openNewProfileBtn").addEventListener("click", openNewProfileModal);
+  }
+  if ($("closeNewProfileBtn")) {
+    $("closeNewProfileBtn").addEventListener("click", closeNewProfileModal);
+    $("cancelNewProfileBtn").addEventListener("click", closeNewProfileModal);
+    $("newProfileModal").addEventListener("click", (e) => {
+      if (e.target === $("newProfileModal")) closeNewProfileModal();
+    });
+  }
+
+  // Private Auth Screen Tabs, Sign In, Register, Demo & Sign Out
+  function setAuthTab(mode) {
+    const isUp = mode === "signup";
+    $("tabSignInBtn").classList.toggle("active", !isUp);
+    $("tabSignUpBtn").classList.toggle("active", isUp);
+    $("loginForm").classList.toggle("hidden", isUp);
+    $("registerForm").classList.toggle("hidden", !isUp);
+    $("authError").classList.add("hidden");
+  }
+
+  if ($("tabSignInBtn")) {
+    $("tabSignInBtn").addEventListener("click", () => setAuthTab("signin"));
+    $("tabSignUpBtn").addEventListener("click", () => setAuthTab("signup"));
+  }
+
+  async function doLogin(identifier, password) {
+    $("authError").classList.add("hidden");
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ identifier, password }).toString(),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error || !data.token) {
+        $("authError").textContent = data.message || "Invalid account name/ID or password.";
+        $("authError").classList.remove("hidden");
+        return;
+      }
+      authToken = data.token;
+      localStorage.setItem("pw_auth_token", authToken);
+      $("loginForm").reset();
+      hideAlert();
+      setActiveModule("budget");
+      await loadState();
+    } catch (_) {
+      $("authError").textContent = "Unable to connect to the server.";
+      $("authError").classList.remove("hidden");
+    }
+  }
+
+  if ($("loginForm")) {
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await doLogin($("loginIdentifier").value.trim(), $("loginPassword").value);
+    });
+  }
+
+  if ($("tryDemoBtn")) {
+    $("tryDemoBtn").addEventListener("click", async () => {
+      await doLogin("U001", "1234");
+    });
+  }
+
+  if ($("registerForm")) {
+    $("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("authError").classList.add("hidden");
+      try {
+        const res = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            name: $("regName").value.trim(),
+            password: $("regPassword").value,
+            monthlyBudget: $("regBudget").value,
+            strictBudgetMode: String($("regStrict").checked),
+          }).toString(),
+        });
+        const data = await res.json();
+        if (!res.ok || data.error || !data.token) {
+          $("authError").textContent = data.message || "Could not create account.";
+          $("authError").classList.remove("hidden");
+          return;
+        }
+        authToken = data.token;
+        localStorage.setItem("pw_auth_token", authToken);
+        $("registerForm").reset();
+        $("regBudget").value = "800.00";
+        setActiveModule("budget");
+        await loadState();
+        showAlert("success", "WELCOME", data.message);
+      } catch (_) {
+        $("authError").textContent = "Unable to connect to the server.";
+        $("authError").classList.remove("hidden");
+      }
+    });
+  }
+
+  if ($("logoutBtn")) {
+    $("logoutBtn").addEventListener("click", async () => {
+      try {
+        await apiFetch("/api/logout", { method: "POST" });
+      } catch (_) {
+        // ignore network errors on logout
+      }
+      clearSession();
+    });
+  }
 
   $("newProfileForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -633,13 +783,12 @@
     $("subForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const body = new URLSearchParams({
-        userId: currentUserId,
         name: $("subName").value,
         plan: $("subPlan").value,
         price: $("subPrice").value,
         usageLimit: $("subLimit").value,
       });
-      const res = await fetch("/api/subscriptions", {
+      const res = await apiFetch("/api/subscriptions", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: body.toString(),
@@ -651,7 +800,7 @@
       }
       $("subForm").reset();
       showAlert("success", "SUBSCRIPTION ADDED", data.message);
-      await Promise.all([loadSubscriptions(), loadFilePreviews()]);
+      await loadSubscriptions();
     });
   }
 
@@ -662,7 +811,7 @@
         id: $("subUsageId").value,
         amount: $("subUsageAmount").value,
       });
-      const res = await fetch("/api/usage", {
+      const res = await apiFetch("/api/usage", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: body.toString(),
@@ -674,7 +823,7 @@
       }
       $("subUsageForm").reset();
       showAlert("success", "USAGE UPDATED", data.message);
-      await Promise.all([loadSubscriptions(), loadFilePreviews()]);
+      await loadSubscriptions();
     });
   }
 

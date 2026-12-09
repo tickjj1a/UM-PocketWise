@@ -18,7 +18,9 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.SecureRandom;
 import java.time.LocalDate;
+import model.AdminUser;
 import model.ExpenseTransaction;
 import model.IncomeTransaction;
 import model.Invoice;
@@ -47,6 +49,13 @@ public class AppServer {
     private final SubscriptionManager subscriptionManager;
     private final AIHelper billingAi;
     private final File webDir;
+
+    // Plain-array session store for per-user authentication & privacy (no HashMap!)
+    private static final int MAX_SESSIONS = 500;
+    private final String[] sessionTokens = new String[MAX_SESSIONS];
+    private final String[] sessionUserIds = new String[MAX_SESSIONS];
+    private int sessionCount = 0;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     public AppServer(String dataDir, String webDirPath) throws Exception {
         this.manager = new BudgetManager();
@@ -89,6 +98,9 @@ public class AppServer {
                 ? "0.0.0.0" : "127.0.0.1";
         HttpServer server = HttpServer.create(new InetSocketAddress(bindHost, port), 0);
 
+        server.createContext("/api/login", this::handleLogin);
+        server.createContext("/api/register", this::handleUsers);
+        server.createContext("/api/logout", this::handleLogout);
         server.createContext("/api/state", this::handleGetState);
         server.createContext("/api/users", this::handleUsers);
         server.createContext("/api/transactions", this::handleTransactions);
@@ -116,40 +128,127 @@ public class AppServer {
         System.out.println("===================================================");
     }
 
+    private String generateSessionToken() {
+        byte[] bytes = new byte[24];
+        secureRandom.nextBytes(bytes);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < bytes.length; i++) {
+            sb.append(String.format("%02x", bytes[i] & 0xff));
+        }
+        return sb.toString();
+    }
+
+    private String createSession(String userId) {
+        String token = generateSessionToken();
+        if (sessionCount >= MAX_SESSIONS) {
+            for (int i = 0; i < sessionCount - 1; i++) {
+                sessionTokens[i] = sessionTokens[i + 1];
+                sessionUserIds[i] = sessionUserIds[i + 1];
+            }
+            sessionCount--;
+        }
+        sessionTokens[sessionCount] = token;
+        sessionUserIds[sessionCount] = userId;
+        sessionCount++;
+        return token;
+    }
+
+    private void removeSession(String token) {
+        if (token == null || token.isEmpty()) return;
+        int idx = -1;
+        for (int i = 0; i < sessionCount; i++) {
+            if (sessionTokens[i].equals(token)) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx != -1) {
+            for (int j = idx; j < sessionCount - 1; j++) {
+                sessionTokens[j] = sessionTokens[j + 1];
+                sessionUserIds[j] = sessionUserIds[j + 1];
+            }
+            sessionTokens[sessionCount - 1] = null;
+            sessionUserIds[sessionCount - 1] = null;
+            sessionCount--;
+        }
+    }
+
+    private User getAuthenticatedUser(HttpExchange exchange) {
+        String token = exchange.getRequestHeaders().getFirst("X-Auth-Token");
+        if (token == null || token.trim().isEmpty()) {
+            return null;
+        }
+        String t = token.trim();
+        for (int i = 0; i < sessionCount; i++) {
+            if (sessionTokens[i].equals(t)) {
+                return manager.findUserById(sessionUserIds[i]);
+            }
+        }
+        return null;
+    }
+
+    private User requireAuth(HttpExchange exchange) throws IOException {
+        User u = getAuthenticatedUser(exchange);
+        if (u == null) {
+            sendJson(exchange, 401, errorJson("Unauthorized", "Please sign in to access your private account."));
+            return null;
+        }
+        return u;
+    }
+
+    private void handleLogin(HttpExchange exchange) throws IOException {
+        if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only POST is supported."));
+            return;
+        }
+        String body = readRequestBody(exchange);
+        FormParams params = parseFormBody(body);
+        String identifier = params.getOrDefault("identifier", "").trim();
+        String password = params.getOrDefault("password", "");
+
+        if (identifier.isEmpty() || password.isEmpty()) {
+            sendJson(exchange, 400, errorJson("InvalidCredentials", "Please enter your account name/ID and password."));
+            return;
+        }
+
+        User found = manager.findUserByLogin(identifier);
+        if (found == null || !found.checkPassword(password)) {
+            sendJson(exchange, 401, errorJson("InvalidCredentials", "Incorrect account name/ID or password."));
+            return;
+        }
+
+        String token = createSession(found.getUserId());
+        sendJson(exchange, 200,
+                "{\"ok\":true,\"message\":\"Welcome back, " + Transaction.escapeJson(found.getName())
+                        + "!\",\"token\":\"" + token + "\",\"user\":" + found.toJson() + "}");
+    }
+
+    private void handleLogout(HttpExchange exchange) throws IOException {
+        if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only POST is supported."));
+            return;
+        }
+        String token = exchange.getRequestHeaders().getFirst("X-Auth-Token");
+        removeSession(token);
+        sendJson(exchange, 200, "{\"ok\":true,\"message\":\"Signed out successfully.\"}");
+    }
+
     private void handleGetState(HttpExchange exchange) throws IOException {
         if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only GET is supported."));
             return;
         }
 
-        String userId = getQueryParam(exchange.getRequestURI().getRawQuery(), "userId");
-        if (userId == null || userId.isEmpty()) {
-            userId = "U001";
-        }
-
-        User activeUser = manager.findUserById(userId);
-        if (activeUser == null) {
-            User[] allUsers = manager.getAllUsersCopy();
-            if (allUsers.length > 0) {
-                activeUser = allUsers[0];
-                userId = activeUser.getUserId();
-            }
-        }
+        User activeUser = requireAuth(exchange);
+        if (activeUser == null) return;
+        String userId = activeUser.getUserId();
 
         StringBuilder sb = new StringBuilder();
         sb.append("{");
 
-        // All users array
-        User[] users = manager.getAllUsersCopy();
-        sb.append("\"users\":[");
-        for (int i = 0; i < users.length; i++) {
-            if (i > 0) sb.append(",");
-            sb.append(users[i].toJson());
-        }
-        sb.append("],");
-
-        // Active user
-        sb.append("\"activeUser\":").append(activeUser != null ? activeUser.toJson() : "null").append(",");
+        // Privacy: only return the signed-in user's own account info (never expose other accounts!)
+        sb.append("\"users\":[").append(activeUser.toJson()).append("],");
+        sb.append("\"activeUser\":").append(activeUser.toJson()).append(",");
 
         // KPI Summary
         double income = manager.calculateTotalIncome(userId);
@@ -205,6 +304,7 @@ public class AppServer {
 
         try {
             String name = params.getOrDefault("name", "");
+            String password = params.getOrDefault("password", "");
             String budgetRaw = params.getOrDefault("monthlyBudget", "");
             boolean strict = "true".equalsIgnoreCase(params.getOrDefault("strictBudgetMode", "true"));
 
@@ -216,11 +316,13 @@ public class AppServer {
                         "Monthly budget '" + budgetRaw + "' is not a valid number.", 0.0);
             }
 
-            StudentUser created = manager.registerStudent(name, budget, strict);
+            StudentUser created = manager.registerStudent(name, budget, strict, password);
             storage.saveUsers(manager);
+            String token = createSession(created.getUserId());
             sendJson(exchange, 201,
-                    "{\"ok\":true,\"message\":\"Created student profile " + Transaction.escapeJson(created.getName())
-                            + " (" + created.getUserId() + ") and saved to data/users.txt\",\"user\":"
+                    "{\"ok\":true,\"message\":\"Welcome, " + Transaction.escapeJson(created.getName())
+                            + "! Your private account (" + created.getUserId() + ") is ready.\","
+                            + "\"token\":\"" + token + "\",\"user\":"
                             + created.toJson() + "}");
         } catch (InvalidAmountException ex) {
             sendJson(exchange, 400, errorJson("InvalidAmountException", ex.getMessage()));
@@ -232,6 +334,8 @@ public class AppServer {
     }
 
     private void handleTransactions(HttpExchange exchange) throws IOException {
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
         String method = exchange.getRequestMethod().toUpperCase();
 
         if ("POST".equals(method)) {
@@ -239,7 +343,7 @@ public class AppServer {
             FormParams params = parseFormBody(body);
 
             try {
-                String userId = params.getOrDefault("userId", "U001");
+                String userId = authed.getUserId();
                 String type = params.getOrDefault("type", "EXPENSE").toUpperCase();
                 String date = params.getOrDefault("date", "");
                 String amountRaw = params.getOrDefault("amount", "");
@@ -293,6 +397,11 @@ public class AppServer {
         if ("DELETE".equals(method)) {
             String id = getQueryParam(exchange.getRequestURI().getRawQuery(), "id");
             try {
+                Transaction existing = manager.findTransactionById(id);
+                if (existing != null && !existing.getUserId().equals(authed.getUserId())) {
+                    sendJson(exchange, 403, errorJson("Forbidden", "You can only delete your own transactions."));
+                    return;
+                }
                 Transaction removed = manager.deleteTransaction(id);
                 storage.saveTransactions(manager);
                 sendJson(exchange, 200,
@@ -311,11 +420,13 @@ public class AppServer {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only POST is supported."));
             return;
         }
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
         String body = readRequestBody(exchange);
         FormParams params = parseFormBody(body);
 
         try {
-            String userId = params.getOrDefault("userId", "U001");
+            String userId = authed.getUserId();
             String budgetRaw = params.getOrDefault("monthlyBudget", "");
             boolean strict = "true".equalsIgnoreCase(params.getOrDefault("strictBudgetMode", "false"));
 
@@ -330,9 +441,9 @@ public class AppServer {
             manager.updateStudentBudget(userId, budget, strict);
             storage.saveUsers(manager);
             sendJson(exchange, 200,
-                    "{\"ok\":true,\"message\":\"Updated budget to RM "
+                    "{\"ok\":true,\"message\":\"Updated monthly budget to RM "
                             + Transaction.formatMoney(budget) + " (Strict Mode: "
-                            + (strict ? "ON" : "OFF") + ") and saved to data/users.txt\"}");
+                            + (strict ? "ON" : "OFF") + ")\"}");
         } catch (InvalidAmountException ex) {
             sendJson(exchange, 400, errorJson("InvalidAmountException", ex.getMessage()));
         } catch (InvalidDataFormatException ex) {
@@ -345,11 +456,8 @@ public class AppServer {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only GET is supported."));
             return;
         }
-        String userId = getQueryParam(exchange.getRequestURI().getRawQuery(), "userId");
-        if (userId == null || userId.isEmpty()) {
-            userId = "U001";
-        }
-        User user = manager.findUserById(userId);
+        User user = requireAuth(exchange);
+        if (user == null) return;
         if (!(user instanceof StudentUser)) {
             sendJson(exchange, 400,
                     errorJson("InvalidDataFormatException", "Select a Student user to run AI Financial Advisor."));
@@ -362,6 +470,12 @@ public class AppServer {
     private void handleAdminSummary(HttpExchange exchange) throws IOException {
         if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only GET is supported."));
+            return;
+        }
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
+        if (!(authed instanceof AdminUser)) {
+            sendJson(exchange, 403, errorJson("Forbidden", "Admin privileges are required to view campus reports."));
             return;
         }
 
@@ -428,6 +542,12 @@ public class AppServer {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only GET is supported."));
             return;
         }
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
+        if (!(authed instanceof AdminUser)) {
+            sendJson(exchange, 403, errorJson("Forbidden", "Admin privileges are required."));
+            return;
+        }
         String usersTxt = readFileSafe(storage.getUsersFile());
         String txTxt = readFileSafe(storage.getTransactionsFile());
         String subsTxt = readFileSafe(subscriptionManager.getSubscriptionsFile());
@@ -442,13 +562,12 @@ public class AppServer {
     }
 
     private void handleSubscriptions(HttpExchange exchange) throws IOException {
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
         String method = exchange.getRequestMethod().toUpperCase();
 
         if ("GET".equals(method)) {
-            String userId = getQueryParam(exchange.getRequestURI().getRawQuery(), "userId");
-            Subscription[] list = (userId != null && !userId.trim().isEmpty())
-                    ? subscriptionManager.getSubscriptionsByUser(userId.trim())
-                    : subscriptionManager.getAllSubscriptionsCopy();
+            Subscription[] list = subscriptionManager.getSubscriptionsByUser(authed.getUserId());
             StringBuilder sb = new StringBuilder();
             sb.append("[");
             for (int i = 0; i < list.length; i++) {
@@ -464,7 +583,7 @@ public class AppServer {
             String body = readRequestBody(exchange);
             FormParams params = parseFormBody(body);
             try {
-                String userId = params.getOrDefault("userId", "U001");
+                String userId = authed.getUserId();
                 String name = params.getOrDefault("name", "");
                 String plan = params.getOrDefault("plan", "Basic");
                 double price;
@@ -501,6 +620,11 @@ public class AppServer {
                 } catch (NumberFormatException ex) {
                     throw new InvalidDataFormatException("Invalid subscription ID: " + rawId);
                 }
+                Subscription target = subscriptionManager.findSubscription(id);
+                if (target != null && !target.getUserId().equals(authed.getUserId())) {
+                    sendJson(exchange, 403, errorJson("Forbidden", "You can only delete your own subscriptions."));
+                    return;
+                }
                 Subscription removed = subscriptionManager.deleteSubscription(id);
                 sendJson(exchange, 200,
                         "{\"ok\":true,\"message\":\"Deleted subscription #" + removed.getId()
@@ -521,6 +645,8 @@ public class AppServer {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only POST is supported."));
             return;
         }
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
         String body = readRequestBody(exchange);
         FormParams params = parseFormBody(body);
         try {
@@ -531,6 +657,11 @@ public class AppServer {
                 amount = Integer.parseInt(params.getOrDefault("amount", "").trim());
             } catch (NumberFormatException ex) {
                 throw new InvalidAmountException("Invalid subscription ID or usage amount.", 0.0);
+            }
+            Subscription target = subscriptionManager.findSubscription(id);
+            if (target != null && !target.getUserId().equals(authed.getUserId())) {
+                sendJson(exchange, 403, errorJson("Forbidden", "You can only update your own subscriptions."));
+                return;
             }
             Subscription updated = subscriptionManager.addUsage(id, amount);
             sendJson(exchange, 200,
@@ -551,6 +682,8 @@ public class AppServer {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only POST is supported."));
             return;
         }
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
         String body = readRequestBody(exchange);
         FormParams params = parseFormBody(body);
         try {
@@ -560,11 +693,16 @@ public class AppServer {
             } catch (NumberFormatException ex) {
                 throw new InvalidDataFormatException("Please enter a valid numeric Subscription ID.");
             }
+            Subscription target = subscriptionManager.findSubscription(id);
+            if (target != null && !target.getUserId().equals(authed.getUserId())) {
+                sendJson(exchange, 403, errorJson("Forbidden", "You can only bill your own subscriptions."));
+                return;
+            }
             Invoice inv = subscriptionManager.generateInvoice(id);
 
             // Optional cross-module integration: sync invoice into active student's Budget Tracker!
             boolean syncToBudget = "true".equalsIgnoreCase(params.getOrDefault("syncToBudget", "false"));
-            String userId = params.getOrDefault("userId", "U001");
+            String userId = authed.getUserId();
             String syncNote = "";
             if (syncToBudget && manager.findUserById(userId) instanceof StudentUser) {
                 try {
@@ -606,10 +744,9 @@ public class AppServer {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only GET is supported."));
             return;
         }
-        String userId = getQueryParam(exchange.getRequestURI().getRawQuery(), "userId");
-        Invoice[] list = (userId != null && !userId.trim().isEmpty())
-                ? subscriptionManager.getInvoicesByUser(userId.trim())
-                : subscriptionManager.getAllInvoicesCopy();
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
+        Invoice[] list = subscriptionManager.getInvoicesByUser(authed.getUserId());
         StringBuilder sb = new StringBuilder();
         sb.append("[");
         for (int i = list.length - 1; i >= 0; i--) {
@@ -625,18 +762,17 @@ public class AppServer {
             sendJson(exchange, 405, errorJson("MethodNotAllowed", "Only POST is supported."));
             return;
         }
+        User authed = requireAuth(exchange);
+        if (authed == null) return;
         String body = readRequestBody(exchange);
         FormParams params = parseFormBody(body);
         String prompt = params.getOrDefault("prompt", "").trim();
-        String userId = params.getOrDefault("userId", "").trim();
         if (prompt.isEmpty()) {
             sendJson(exchange, 400, errorJson("InvalidDataFormatException", "Please enter a question for the AI assistant."));
             return;
         }
 
-        String summary = userId.isEmpty()
-                ? subscriptionManager.buildDataSummary()
-                : subscriptionManager.buildDataSummary(userId);
+        String summary = subscriptionManager.buildDataSummary(authed.getUserId());
         String fullPrompt = "Here is the current subscription data:\n"
                 + summary
                 + "\nUsing only this data, answer the question. Use the numbers exactly as given. "
