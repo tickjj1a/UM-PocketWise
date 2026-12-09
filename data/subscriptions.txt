@@ -1,0 +1,6 @@
+1|Spotify Student|Basic|11.9|42|100
+2|Claude Pro|Premium|90.0|550|500
+3|Gemini Advanced|Standard|97.9|420|400
+4|Campus Cloud Storage|Standard|19.9|85|100
+5|Youtube|Premium|25.0|70|700
+6|gemini|Premium|25.0|72|500

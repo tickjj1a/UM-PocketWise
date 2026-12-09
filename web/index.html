@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UM PocketWise — Student Budget &amp; Subscriptions</title>
+  <link rel="stylesheet" href="/styles.css?v=4" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">PW</div>
+        <div>
+          <h1>UM PocketWise</h1>
+          <p class="subtitle">FOP Track 8 · Java Plain-Array Backend + Web GUI</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="status-pill" id="storageStatusPill">
+          <span class="status-dot"></span>
+          <span id="storageStatusText">Java Backend Connected</span>
+        </div>
+        <label class="user-picker">
+          <span>Active Account</span>
+          <select id="userSelect"></select>
+        </label>
+        <button type="button" class="btn btn-new-profile" id="openNewProfileBtn">+ New Profile</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Live feedback & Custom Exception Banner -->
+    <div id="alertBanner" class="alert-banner hidden" role="alert">
+      <div class="alert-content">
+        <span class="alert-tag" id="alertTag">INFO</span>
+        <span id="alertMessage"></span>
+      </div>
+      <button type="button" class="alert-close" id="alertCloseBtn" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <!-- STUDENT DASHBOARD VIEW -->
+    <section id="studentView">
+      <!-- Integrated Module Navigation Bar -->
+      <nav class="module-nav" aria-label="Dashboard Modules">
+        <button type="button" class="module-tab active" data-module="budget" id="tabBudgetBtn">
+          Budget &amp; Expense Tracker
+        </button>
+        <button type="button" class="module-tab" data-module="subscriptions" id="tabSubsBtn">
+          Recurring Bills &amp; Subscriptions
+          <span class="module-count" id="navSubsCount">0</span>
+        </button>
+      </nav>
+
+      <!-- MODULE 1: BUDGET & EXPENSE TRACKER -->
+      <div id="budgetModule">
+      <!-- KPI Row -->
+      <div class="kpi-grid">
+        <article class="kpi-card balance-card">
+          <span class="kpi-label">Net Balance</span>
+          <div class="kpi-value" id="kpiBalance">RM 0.00</div>
+          <span class="kpi-meta" id="kpiBalanceNote">Polymorphic sum of signed amounts</span>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-header-row">
+            <span class="kpi-label">Monthly Budget Usage</span>
+            <span class="mode-badge" id="strictBadge">Strict: ON</span>
+          </div>
+          <div class="kpi-value" id="kpiBudgetUsage">0%</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="budgetProgressBar" style="width: 0%"></div>
+          </div>
+          <span class="kpi-meta" id="kpiBudgetMeta">RM 0.00 / RM 0.00</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">Total Income</span>
+          <div class="kpi-value text-income" id="kpiIncome">RM 0.00</div>
+          <span class="kpi-meta">Allowance, PTPTN &amp; Scholarships</span>
+        </article>
+
+        <article class="kpi-card">
+          <span class="kpi-label">Total Expenses</span>
+          <div class="kpi-value text-expense" id="kpiExpense">RM 0.00</div>
+          <span class="kpi-meta" id="kpiRecurringMeta">Recurring projection: RM 0.00/yr</span>
+        </article>
+      </div>
+
+      <div class="main-grid">
+        <!-- Left Column: Forms & Budget Controls -->
+        <div class="left-col">
+          <!-- Add Transaction Form -->
+          <section class="card">
+            <div class="card-header">
+              <h2>Add Transaction</h2>
+              <span class="chip">Inheritance: 3 Subclasses</span>
+            </div>
+
+            <div class="type-tabs" id="typeTabs">
+              <button type="button" class="type-tab active" data-type="EXPENSE">Expense</button>
+              <button type="button" class="type-tab" data-type="INCOME">Income</button>
+              <button type="button" class="type-tab" data-type="RECURRING">Recurring Bill</button>
+            </div>
+
+            <form id="txForm" class="form-stack">
+              <input type="hidden" id="txType" value="EXPENSE" />
+
+              <div class="form-row">
+                <label class="field">
+                  <span>Amount (RM)</span>
+                  <input type="text" id="txAmount" placeholder="e.g. 12.50" required />
+                </label>
+                <label class="field">
+                  <span>Date</span>
+                  <input type="text" id="txDate" placeholder="YYYY-MM-DD" value="2026-12-03" required />
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Category</span>
+                <select id="txCategory">
+                  <option value="Food">Food &amp; Campus Cafe</option>
+                  <option value="Transport">Transport (RapidKL / Grab)</option>
+                  <option value="Study">Study &amp; Printing</option>
+                  <option value="Utilities">Utilities &amp; Telco</option>
+                  <option value="Entertainment">Entertainment &amp; Hangout</option>
+                  <option value="Shopping">Shopping &amp; Lifestyle</option>
+                  <option value="Allowance">Allowance / PTPTN</option>
+                  <option value="Part-Time">Part-Time / Freelance</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Description</span>
+                <input type="text" id="txDescription" placeholder="e.g. Lunch at KK12 Cafe" required />
+              </label>
+
+              <!-- Dynamic fields for Income -->
+              <div id="incomeFields" class="hidden">
+                <label class="field">
+                  <span>Income Source</span>
+                  <input type="text" id="txSource" value="Bank Transfer" placeholder="PTPTN / Family / Freelance" />
+                </label>
+              </div>
+
+              <!-- Dynamic fields for Expense & Recurring -->
+              <div id="expenseFields">
+                <div class="form-row">
+                  <label class="field">
+                    <span>Payment Method</span>
+                    <select id="txPaymentMethod">
+                      <option value="QRPay">DuitNow QRPay</option>
+                      <option value="TnG eWallet">TnG eWallet</option>
+                      <option value="Cash">Cash</option>
+                      <option value="Debit Card">Debit Card</option>
+                      <option value="Auto-Debit">Auto-Debit</option>
+                    </select>
+                  </label>
+                  <label class="field checkbox-field">
+                    <span>Classification</span>
+                    <div class="checkbox-box">
+                      <input type="checkbox" id="txEssential" checked />
+                      <span>Essential Spend</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Extra field for RecurringExpense -->
+              <div id="recurringFields" class="hidden">
+                <label class="field">
+                  <span>Billing Cycle (RecurringExpense)</span>
+                  <select id="txBillingCycle">
+                    <option value="MONTHLY">MONTHLY (×12/year)</option>
+                    <option value="WEEKLY">WEEKLY (×52/year)</option>
+                  </select>
+                </label>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Save to Java Backend &amp; .txt File</button>
+            </form>
+          </section>
+
+          <!-- Budget Settings Card -->
+          <section class="card">
+            <div class="card-header">
+              <h2>Monthly Budget Guard</h2>
+              <span class="chip">Business Rule</span>
+            </div>
+            <form id="budgetForm" class="form-stack">
+              <label class="field">
+                <span>Monthly Budget Limit (RM)</span>
+                <input type="text" id="budgetInput" placeholder="1000.00" required />
+              </label>
+              <label class="toggle-row">
+                <input type="checkbox" id="strictModeCheckbox" />
+                <span><strong>Strict Budget Mode:</strong> throw <code>BudgetExceededException</code> if an expense exceeds cap</span>
+              </label>
+              <button type="submit" class="btn btn-secondary">Update Budget Settings</button>
+            </form>
+          </section>
+
+          <!-- Custom Exception Live Demo Panel -->
+          <section class="card demo-card">
+            <div class="card-header">
+              <h2>Custom Exception Demo Lab</h2>
+              <span class="chip chip-danger">Video Rubric Ready</span>
+            </div>
+            <p class="helper-text">
+              Trigger invalid inputs intentionally to demonstrate Java catching each custom exception live:
+            </p>
+            <div class="demo-btn-grid">
+              <button type="button" class="btn btn-outline-danger" id="demoInvalidAmount">
+                InvalidAmountException (-RM 25)
+              </button>
+              <button type="button" class="btn btn-outline-danger" id="demoBudgetExceeded">
+                BudgetExceededException (+RM 950)
+              </button>
+              <button type="button" class="btn btn-outline-danger" id="demoNotFound">
+                TransactionNotFoundException (T999)
+              </button>
+              <button type="button" class="btn btn-outline-danger" id="demoInvalidDate">
+                InvalidDataFormatException (Bad Date)
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: AI Advisor, Categories, Table & File I/O -->
+        <div class="right-col">
+          <!-- AI Financial Advisor -->
+          <section class="card ai-card">
+            <div class="card-header">
+              <div>
+                <h2>AI Financial Advisor</h2>
+                <p class="card-sub" id="aiModeLabel">Analyzing spending patterns...</p>
+              </div>
+              <div class="ai-header-actions">
+                <div class="score-pill">
+                  <span>Health Score</span>
+                  <strong id="aiHealthScore">--</strong>
+                </div>
+                <button type="button" class="btn btn-ai" id="refreshAiBtn">Run AI Analysis</button>
+              </div>
+            </div>
+
+            <p class="ai-summary" id="aiSummaryText">Loading insights from Java backend...</p>
+
+            <div class="ai-columns">
+              <div class="ai-box flag-box">
+                <h3>Flagged Unusual Expenses</h3>
+                <ul id="aiFlagsList" class="ai-list"></ul>
+              </div>
+              <div class="ai-box tips-box">
+                <h3>Personalized Savings Tips</h3>
+                <ul id="aiTipsList" class="ai-list"></ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- Category Spending Breakdown -->
+          <section class="card">
+            <div class="card-header">
+              <h2>Expense Breakdown by Category</h2>
+              <span class="chip">Parallel Plain Arrays</span>
+            </div>
+            <div id="categoryBars" class="category-bars"></div>
+          </section>
+
+          <!-- Transactions Table -->
+          <section class="card">
+            <div class="card-header">
+              <h2>Transaction History</h2>
+              <div class="table-controls">
+                <select id="filterType">
+                  <option value="ALL">All Types</option>
+                  <option value="EXPENSE">Expense Only</option>
+                  <option value="RECURRING">Recurring Only</option>
+                  <option value="INCOME">Income Only</option>
+                </select>
+                <input type="search" id="searchInput" placeholder="Search description/category..." />
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category &amp; Details</th>
+                    <th class="num-col">Amount (RM)</th>
+                    <th class="action-col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="txTableBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Live File I/O Inspector -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2>Live File I/O Persistence Inspector</h2>
+                <p class="card-sub">Direct preview of <code>data/transactions.txt</code> &amp; <code>data/users.txt</code></p>
+              </div>
+              <button type="button" class="btn btn-secondary" id="refreshFilesBtn">Reload .txt Preview</button>
+            </div>
+            <div class="file-grid">
+              <div>
+                <div class="file-label">data/transactions.txt</div>
+                <pre id="transactionsFilePreview" class="code-box">Loading...</pre>
+              </div>
+              <div>
+                <div class="file-label">data/users.txt</div>
+                <pre id="usersFilePreview" class="code-box">Loading...</pre>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+      </div> <!-- end #budgetModule -->
+
+      <!-- MODULE 2: INTEGRATED RECURRING BILLS & SUBSCRIPTIONS -->
+      <div id="subscriptionsModule" class="hidden">
+        <!-- Subscription KPIs -->
+        <div class="kpi-grid">
+          <article class="kpi-card balance-card">
+            <span class="kpi-label">Monthly Subscription Bills</span>
+            <div class="kpi-value" id="subKpiTotalBill">RM 0.00</div>
+            <span class="kpi-meta" id="subKpiBaseMeta">Base price + RM 1.00/extra unit</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Active Subscriptions</span>
+            <div class="kpi-value" id="subKpiCount">0</div>
+            <span class="kpi-meta">Plain Subscription[] array (max 100)</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Over Usage Limit</span>
+            <div class="kpi-value text-expense" id="subKpiOverLimit">0</div>
+            <span class="kpi-meta">Incurring RM 1.00/unit overage fee</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Total Invoices</span>
+            <div class="kpi-value text-income" id="subKpiInvoices">0</div>
+            <span class="kpi-meta">Plain Invoice[] array (max 500)</span>
+          </article>
+        </div>
+
+        <div class="main-grid">
+          <!-- Left Column: Add Subscription, Usage Tracking, Generate Invoice -->
+          <div class="left-col">
+            <section class="card">
+              <div class="card-header">
+                <h2>Add New Subscription</h2>
+                <span class="chip">Subscription.java</span>
+              </div>
+              <form id="subForm" class="form-stack">
+                <label class="field">
+                  <span>Subscription Name</span>
+                  <input type="text" id="subName" placeholder="e.g. Spotify Student / Netflix" required />
+                </label>
+                <label class="field">
+                  <span>Subscription Plan</span>
+                  <select id="subPlan">
+                    <option value="Basic">Basic</option>
+                    <option value="Standard">Standard</option>
+                    <option value="Premium">Premium</option>
+                  </select>
+                </label>
+                <div class="form-row">
+                  <label class="field">
+                    <span>Monthly Price (RM)</span>
+                    <input type="text" id="subPrice" placeholder="e.g. 19.90" required />
+                  </label>
+                  <label class="field">
+                    <span>Usage Limit (units)</span>
+                    <input type="text" id="subLimit" placeholder="e.g. 500" required />
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Subscription</button>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2>Update Subscription Usage</h2>
+                <span class="chip">POST /api/usage</span>
+              </div>
+              <form id="subUsageForm" class="form-stack">
+                <div class="form-row">
+                  <label class="field">
+                    <span>Subscription ID</span>
+                    <input type="text" id="subUsageId" placeholder="e.g. 1" required />
+                  </label>
+                  <label class="field">
+                    <span>Additional Usage</span>
+                    <input type="text" id="subUsageAmount" placeholder="e.g. 50" required />
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-secondary">Add Usage Units</button>
+              </form>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2>Generate Recurring Invoice</h2>
+                <span class="chip">Invoice.java</span>
+              </div>
+              <p class="helper-text">
+                Calculates <code>price + extraUsage × RM 1.00</code> and saves to <code>data/invoices.txt</code>.
+              </p>
+              <form id="subBillForm" class="form-stack">
+                <label class="field">
+                  <span>Subscription ID</span>
+                  <input type="text" id="subBillId" placeholder="e.g. 2" required />
+                </label>
+                <label class="toggle-row">
+                  <input type="checkbox" id="subSyncBudgetCheckbox" checked />
+                  <span><strong>Sync to Budget Tracker:</strong> also log this invoice as a <code>RecurringExpense</code> for your active student account</span>
+                </label>
+                <button type="submit" class="btn btn-primary">Generate Invoice</button>
+              </form>
+            </section>
+          </div>
+
+          <!-- Right Column: Subscription List, AI Billing Chat, Invoice History, Files -->
+          <div class="right-col">
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Subscription List &amp; Usage</h2>
+                  <p class="card-sub">Click <strong>Bill</strong> to generate an invoice directly from any row</p>
+                </div>
+                <span class="chip">Plain Subscription[]</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Subscription</th>
+                      <th>Plan</th>
+                      <th class="num-col">Base Price</th>
+                      <th>Usage / Limit</th>
+                      <th class="num-col">Current Bill</th>
+                      <th class="action-col">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="subTableBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- ILMU AI Subscription Assistant -->
+            <section class="card ai-card">
+              <div class="card-header">
+                <div>
+                  <h2>AI Subscription Billing Assistant</h2>
+                  <p class="card-sub" id="subAiModeLabel">Powered by AIHelper (ILMU AI + Local Fallback)</p>
+                </div>
+                <span class="chip">POST /api/ai</span>
+              </div>
+
+              <div class="quick-prompts" id="subQuickPrompts">
+                <button type="button" class="quick-prompt-btn" data-prompt="Which subscription has the highest current bill?">Highest bill?</button>
+                <button type="button" class="quick-prompt-btn" data-prompt="Which subscriptions are over their usage limit?">Who is over limit?</button>
+                <button type="button" class="quick-prompt-btn" data-prompt="What is the total and average of all current bills?">Total &amp; average bill?</button>
+              </div>
+
+              <div id="subChatMessages" class="chat-box">
+                <div class="chat-msg ai">
+                  Hello! Ask me anything about your recurring subscriptions, usage limits, or bills.
+                </div>
+              </div>
+
+              <form id="subAiForm" class="chat-form">
+                <input type="text" id="subAiQuestion" placeholder="Ask about your subscriptions or billing..." required />
+                <button type="submit" class="btn btn-primary">Ask AI</button>
+              </form>
+            </section>
+
+            <!-- Invoice History -->
+            <section class="card">
+              <div class="card-header">
+                <h2>Invoice History</h2>
+                <span class="chip">Plain Invoice[]</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Invoice ID</th>
+                      <th>Subscription ID</th>
+                      <th>Subscription</th>
+                      <th class="num-col">Billed Amount (RM)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="subInvoiceBody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Live Subscription File I/O Inspector -->
+            <section class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Subscriptions File I/O Inspector</h2>
+                  <p class="card-sub">Direct preview of <code>data/subscriptions.txt</code> &amp; <code>data/invoices.txt</code></p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="refreshSubFilesBtn">Reload .txt Preview</button>
+              </div>
+              <div class="file-grid">
+                <div>
+                  <div class="file-label">data/subscriptions.txt</div>
+                  <pre id="subsFilePreview" class="code-box">Loading...</pre>
+                </div>
+                <div>
+                  <div class="file-label">data/invoices.txt</div>
+                  <pre id="invoicesFilePreview" class="code-box">Loading...</pre>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div> <!-- end #subscriptionsModule -->
+    </section>
+
+    <!-- ADMIN DASHBOARD VIEW -->
+    <section id="adminView" class="hidden">
+      <div class="kpi-grid">
+        <article class="kpi-card balance-card">
+          <span class="kpi-label">Students Tracked</span>
+          <div class="kpi-value" id="adminStudentCount">0</div>
+          <span class="kpi-meta">Polymorphic User[] (StudentUser + AdminUser)</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Total Stored Records</span>
+          <div class="kpi-value" id="adminTxCount">0</div>
+          <span class="kpi-meta">Plain Transaction[] array entries</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Campus Total Income</span>
+          <div class="kpi-value text-income" id="adminCampusIncome">RM 0.00</div>
+          <span class="kpi-meta">Aggregated across students</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Campus Total Expenses</span>
+          <div class="kpi-value text-expense" id="adminCampusExpense">RM 0.00</div>
+          <span class="kpi-meta">Aggregated across students</span>
+        </article>
+      </div>
+
+      <div class="main-grid">
+        <section class="card">
+          <div class="card-header">
+            <h2>Student Budget Overview</h2>
+            <span class="chip">AdminUser Role</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th class="num-col">Budget</th>
+                  <th class="num-col">Income</th>
+                  <th class="num-col">Expense</th>
+                  <th class="num-col">Balance</th>
+                </tr>
+              </thead>
+              <tbody id="adminStudentsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2>Exported Campus Report</h2>
+              <p class="card-sub">Automatically written to <code>data/campus_report.txt</code></p>
+            </div>
+            <button type="button" class="btn btn-primary" id="exportReportBtn">Refresh &amp; Export Report</button>
+          </div>
+          <pre id="adminReportPreview" class="code-box tall-code">Loading report...</pre>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- New Student Profile Modal -->
+  <div id="newProfileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="newProfileTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h2 id="newProfileTitle">Create Your Student Profile</h2>
+          <p class="card-sub">Starts fresh at RM 0.00 and saves to <code>data/users.txt</code></p>
+        </div>
+        <button type="button" class="alert-close" id="closeNewProfileBtn" aria-label="Close">&times;</button>
+      </div>
+      <form id="newProfileForm" class="form-stack">
+        <label class="field">
+          <span>Your Name (e.g. Jie Jia - CSN Year 1)</span>
+          <input type="text" id="newStudentName" placeholder="Enter your name" required />
+        </label>
+        <label class="field">
+          <span>Monthly Budget Limit (RM)</span>
+          <input type="text" id="newStudentBudget" value="800.00" placeholder="e.g. 800.00" required />
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="newStudentStrict" checked />
+          <span><strong>Enable Strict Budget Mode:</strong> warn &amp; block expenses over your monthly budget cap</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelNewProfileBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create &amp; Switch Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js?v=4"></script>
+</body>
+</html>

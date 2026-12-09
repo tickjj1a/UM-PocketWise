@@ -1,0 +1,20 @@
+# TYPE|ID|USER_ID|DATE|AMOUNT|CATEGORY|DESCRIPTION|EXTRA
+INCOME|T001|U001|2026-12-01|1200.00|Allowance|Monthly PTPTN & Family Allowance|Bank Transfer
+EXPENSE|T002|U001|2026-12-01|9.50|Food|Nasi Lemak & Teh Ais at KK12 Cafe|QRPay:true
+EXPENSE|T003|U001|2026-12-02|11.00|Food|Chicken Rice at FSKTM Cafeteria|QRPay:true
+EXPENSE|T004|U001|2026-12-02|14.00|Transport|RapidKL My50 / Campus Shuttle Top-up|TnG eWallet:true
+RECURRING|T005|U001|2026-12-02|45.00|Utilities|Prepaid Mobile Data Plan (Unlimited)|Auto-Debit:true:MONTHLY
+RECURRING|T006|U001|2026-12-02|29.90|Entertainment|Streaming & Music Bundle Subscription|Debit Card:false:MONTHLY
+EXPENSE|T007|U001|2026-12-03|145.00|Food|Group Steamboat Dinner at Mid Valley|QRPay:false
+EXPENSE|T008|U001|2026-12-03|38.00|Study|FOP Java Reference Notes & Lab Printing|Cash:true
+INCOME|T009|U002|2026-12-01|950.00|Allowance|Monthly Scholarship Stipend|Bank Transfer
+EXPENSE|T010|U002|2026-12-02|24.50|Food|Lunch & Coffee near UM Central|QRPay:true
+EXPENSE|T011|U001|2026-12-03|18.00|Study|FOP Hackathon Slides Printing|QRPay:true
+EXPENSE|T012|U001|2026-12-03|12.50|Food|Nasi Lemak KK12|QRPay:true
+RECURRING|T014|U001|2026-12-08|11.90|Utilities|Subscription Invoice #1 — Spotify Student|Auto-Debit:true:MONTHLY
+EXPENSE|T015|U004|2026-12-03|500.00|Shopping|Matcha Icecream|QRPay:true
+RECURRING|T016|U004|2026-12-03|20.00|Study|printing|QRPay:true:MONTHLY
+RECURRING|T017|U004|2026-12-08|25.00|Utilities|Subscription Invoice #2 — Youtube|Auto-Debit:true:MONTHLY
+EXPENSE|T018|U006|2026-12-03|18.00|Food|Nasi Lemak|QRPay:true
+EXPENSE|T019|U006|2026-12-03|500.00|Shopping|grocery|QRPay:true
+RECURRING|T020|U006|2026-12-08|140.00|Utilities|Subscription Invoice #3 — Claude Pro|Auto-Debit:true:MONTHLY

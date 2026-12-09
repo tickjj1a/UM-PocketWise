@@ -1,0 +1,52 @@
+======================================================
+      UM POCKETWISE - CAMPUS BUDGET SUMMARY REPORT    
+======================================================
+Student: Aina Farhana (CSN Year 1) (U001)
+  Monthly Budget : RM 1000.00
+  Total Income   : RM 1200.00
+  Total Expenses : RM 334.80
+  Net Balance    : RM 865.20
+
+Student: Daniel Lim (CSN Year 1) (U002)
+  Monthly Budget : RM 850.00
+  Total Income   : RM 950.00
+  Total Expenses : RM 24.50
+  Net Balance    : RM 925.50
+
+Student: quenny (U003)
+  Monthly Budget : RM 800.00
+  Total Income   : RM 0.00
+  Total Expenses : RM 0.00
+  Net Balance    : RM 0.00
+
+Student: Caleb (U004)
+  Monthly Budget : RM 1000.00
+  Total Income   : RM 0.00
+  Total Expenses : RM 545.00
+  Net Balance    : RM -545.00
+
+Student: quenny (U005)
+  Monthly Budget : RM 1000.00
+  Total Income   : RM 0.00
+  Total Expenses : RM 0.00
+  Net Balance    : RM 0.00
+
+Student: Caleb (U006)
+  Monthly Budget : RM 1500.00
+  Total Income   : RM 0.00
+  Total Expenses : RM 658.00
+  Net Balance    : RM -658.00
+
+------------------------------------------------------
+Total Students Tracked : 6
+Total Transactions     : 19
+Campus Total Income    : RM 2150.00
+Campus Total Expenses  : RM 1562.30
+------------------------------------------------------
+Top Campus Spending Categories:
+  - Shopping: RM 1000.00 (2 items)
+  - Utilities: RM 221.90 (4 items)
+  - Food: RM 220.50 (6 items)
+  - Study: RM 76.00 (3 items)
+  - Entertainment: RM 29.90 (1 items)
+  - Transport: RM 14.00 (1 items)
