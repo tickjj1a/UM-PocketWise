@@ -173,7 +173,7 @@
     const data = await res.json();
     if (data.error) return;
 
-    $("aiModeLabel").textContent = `Engine: ${data.mode}`;
+    $("aiModeLabel").textContent = data.mode;
     $("aiHealthScore").textContent = `${data.healthScore}/100`;
     $("aiSummaryText").textContent = data.summary;
 
@@ -199,10 +199,11 @@
   }
 
   async function loadFilePreviews() {
+    if (!$("transactionsFilePreview") && !$("subsFilePreview")) return;
     const res = await fetch("/api/files/preview");
     const data = await res.json();
-    $("transactionsFilePreview").textContent = data.transactionsTxt || "";
-    $("usersFilePreview").textContent = data.usersTxt || "";
+    if ($("transactionsFilePreview")) $("transactionsFilePreview").textContent = data.transactionsTxt || "";
+    if ($("usersFilePreview")) $("usersFilePreview").textContent = data.usersTxt || "";
     if ($("subsFilePreview")) {
       $("subsFilePreview").textContent = data.subscriptionsTxt || "(empty)";
     }
@@ -363,7 +364,7 @@
       });
       const data = await res.json();
       if (data.mode && $("subAiModeLabel")) {
-        $("subAiModeLabel").textContent = `Powered by AIHelper · ${data.mode}`;
+        $("subAiModeLabel").textContent = `AI Assistant · ${data.mode}`;
       }
       loading.textContent = res.ok && data.answer ? data.answer : (data.message || "AI request failed.");
     } catch (_) {
@@ -500,11 +501,15 @@
     showAlert("success", "AI ANALYZED", "AI Financial Advisor refreshed unusual expense flags and savings tips.");
   });
 
-  $("refreshFilesBtn").addEventListener("click", loadFilePreviews);
-  $("exportReportBtn").addEventListener("click", async () => {
-    await loadAdminSummary();
-    showAlert("success", "EXPORTED", "Admin summary report regenerated at data/campus_report.txt.");
-  });
+  if ($("refreshFilesBtn")) {
+    $("refreshFilesBtn").addEventListener("click", loadFilePreviews);
+  }
+  if ($("exportReportBtn")) {
+    $("exportReportBtn").addEventListener("click", async () => {
+      await loadAdminSummary();
+      showAlert("success", "EXPORTED", "Admin summary report regenerated.");
+    });
+  }
 
   // New Student Profile Modal
   function openNewProfileModal() {
@@ -567,49 +572,56 @@
     }
   });
 
-  // One-click Custom Exception Demo buttons for FOP presentation
-  $("demoInvalidAmount").addEventListener("click", () => {
-    submitTransaction({
-      userId: currentUserId,
-      type: "EXPENSE",
-      amount: "-25",
-      date: "2026-12-03",
-      category: "Food",
-      description: "Intentional negative test",
-      paymentMethod: "QRPay",
-      essential: "false",
+  if ($("demoInvalidAmount")) {
+    $("demoInvalidAmount").addEventListener("click", () => {
+      submitTransaction({
+        userId: currentUserId,
+        type: "EXPENSE",
+        amount: "-25",
+        date: "2026-12-03",
+        category: "Food",
+        description: "Intentional negative test",
+        paymentMethod: "QRPay",
+        essential: "false",
+      });
     });
-  });
+  }
 
-  $("demoBudgetExceeded").addEventListener("click", () => {
-    submitTransaction({
-      userId: currentUserId,
-      type: "EXPENSE",
-      amount: "950",
-      date: "2026-12-03",
-      category: "Shopping",
-      description: "New Mechanical Keyboard (Exceeds Budget Cap)",
-      paymentMethod: "Debit Card",
-      essential: "false",
+  if ($("demoBudgetExceeded")) {
+    $("demoBudgetExceeded").addEventListener("click", () => {
+      submitTransaction({
+        userId: currentUserId,
+        type: "EXPENSE",
+        amount: "950",
+        date: "2026-12-03",
+        category: "Shopping",
+        description: "New Mechanical Keyboard (Exceeds Budget Cap)",
+        paymentMethod: "Debit Card",
+        essential: "false",
+      });
     });
-  });
+  }
 
-  $("demoNotFound").addEventListener("click", () => {
-    deleteTransaction("T999");
-  });
-
-  $("demoInvalidDate").addEventListener("click", () => {
-    submitTransaction({
-      userId: currentUserId,
-      type: "EXPENSE",
-      amount: "15.00",
-      date: "03/12/2026",
-      category: "Food",
-      description: "Bad date format demo",
-      paymentMethod: "Cash",
-      essential: "true",
+  if ($("demoNotFound")) {
+    $("demoNotFound").addEventListener("click", () => {
+      deleteTransaction("T999");
     });
-  });
+  }
+
+  if ($("demoInvalidDate")) {
+    $("demoInvalidDate").addEventListener("click", () => {
+      submitTransaction({
+        userId: currentUserId,
+        type: "EXPENSE",
+        amount: "15.00",
+        date: "03/12/2026",
+        category: "Food",
+        description: "Bad date format demo",
+        paymentMethod: "Cash",
+        essential: "true",
+      });
+    });
+  }
 
   // Module tabs & Subscriptions event wiring
   if ($("tabBudgetBtn")) {

@@ -60,7 +60,7 @@
         <article class="kpi-card balance-card">
           <span class="kpi-label">Net Balance</span>
           <div class="kpi-value" id="kpiBalance">RM 0.00</div>
-          <span class="kpi-meta" id="kpiBalanceNote">Polymorphic sum of signed amounts</span>
+          <span class="kpi-meta" id="kpiBalanceNote">Total income minus expenses</span>
         </article>
 
         <article class="kpi-card">
@@ -95,7 +95,6 @@
           <section class="card">
             <div class="card-header">
               <h2>Add Transaction</h2>
-              <span class="chip">Inheritance: 3 Subclasses</span>
             </div>
 
             <div class="type-tabs" id="typeTabs">
@@ -171,7 +170,7 @@
               <!-- Extra field for RecurringExpense -->
               <div id="recurringFields" class="hidden">
                 <label class="field">
-                  <span>Billing Cycle (RecurringExpense)</span>
+                  <span>Billing Cycle</span>
                   <select id="txBillingCycle">
                     <option value="MONTHLY">MONTHLY (×12/year)</option>
                     <option value="WEEKLY">WEEKLY (×52/year)</option>
@@ -179,7 +178,7 @@
                 </label>
               </div>
 
-              <button type="submit" class="btn btn-primary">Save to Java Backend &amp; .txt File</button>
+              <button type="submit" class="btn btn-primary">Save Transaction</button>
             </form>
           </section>
 
@@ -187,7 +186,6 @@
           <section class="card">
             <div class="card-header">
               <h2>Monthly Budget Guard</h2>
-              <span class="chip">Business Rule</span>
             </div>
             <form id="budgetForm" class="form-stack">
               <label class="field">
@@ -196,39 +194,14 @@
               </label>
               <label class="toggle-row">
                 <input type="checkbox" id="strictModeCheckbox" />
-                <span><strong>Strict Budget Mode:</strong> throw <code>BudgetExceededException</code> if an expense exceeds cap</span>
+                <span><strong>Strict Budget Mode:</strong> automatically block expenses that exceed your monthly cap</span>
               </label>
               <button type="submit" class="btn btn-secondary">Update Budget Settings</button>
             </form>
           </section>
-
-          <!-- Custom Exception Live Demo Panel -->
-          <section class="card demo-card">
-            <div class="card-header">
-              <h2>Custom Exception Demo Lab</h2>
-              <span class="chip chip-danger">Video Rubric Ready</span>
-            </div>
-            <p class="helper-text">
-              Trigger invalid inputs intentionally to demonstrate Java catching each custom exception live:
-            </p>
-            <div class="demo-btn-grid">
-              <button type="button" class="btn btn-outline-danger" id="demoInvalidAmount">
-                InvalidAmountException (-RM 25)
-              </button>
-              <button type="button" class="btn btn-outline-danger" id="demoBudgetExceeded">
-                BudgetExceededException (+RM 950)
-              </button>
-              <button type="button" class="btn btn-outline-danger" id="demoNotFound">
-                TransactionNotFoundException (T999)
-              </button>
-              <button type="button" class="btn btn-outline-danger" id="demoInvalidDate">
-                InvalidDataFormatException (Bad Date)
-              </button>
-            </div>
-          </section>
         </div>
 
-        <!-- Right Column: AI Advisor, Categories, Table & File I/O -->
+        <!-- Right Column: AI Advisor, Categories & Transaction History -->
         <div class="right-col">
           <!-- AI Financial Advisor -->
           <section class="card ai-card">
@@ -246,7 +219,7 @@
               </div>
             </div>
 
-            <p class="ai-summary" id="aiSummaryText">Loading insights from Java backend...</p>
+            <p class="ai-summary" id="aiSummaryText">Analyzing your spending insights...</p>
 
             <div class="ai-columns">
               <div class="ai-box flag-box">
@@ -264,7 +237,6 @@
           <section class="card">
             <div class="card-header">
               <h2>Expense Breakdown by Category</h2>
-              <span class="chip">Parallel Plain Arrays</span>
             </div>
             <div id="categoryBars" class="category-bars"></div>
           </section>
@@ -300,32 +272,11 @@
               </table>
             </div>
           </section>
-
-          <!-- Live File I/O Inspector -->
-          <section class="card">
-            <div class="card-header">
-              <div>
-                <h2>Live File I/O Persistence Inspector</h2>
-                <p class="card-sub">Direct preview of <code>data/transactions.txt</code> &amp; <code>data/users.txt</code></p>
-              </div>
-              <button type="button" class="btn btn-secondary" id="refreshFilesBtn">Reload .txt Preview</button>
-            </div>
-            <div class="file-grid">
-              <div>
-                <div class="file-label">data/transactions.txt</div>
-                <pre id="transactionsFilePreview" class="code-box">Loading...</pre>
-              </div>
-              <div>
-                <div class="file-label">data/users.txt</div>
-                <pre id="usersFilePreview" class="code-box">Loading...</pre>
-              </div>
-            </div>
-          </section>
         </div>
       </div>
       </div> <!-- end #budgetModule -->
 
-      <!-- MODULE 2: INTEGRATED RECURRING BILLS & SUBSCRIPTIONS -->
+      <!-- MODULE 2: RECURRING BILLS & SUBSCRIPTIONS -->
       <div id="subscriptionsModule" class="hidden">
         <!-- Subscription KPIs -->
         <div class="kpi-grid">
@@ -338,7 +289,7 @@
           <article class="kpi-card">
             <span class="kpi-label">Active Subscriptions</span>
             <div class="kpi-value" id="subKpiCount">0</div>
-            <span class="kpi-meta">Plain Subscription[] array (max 100)</span>
+            <span class="kpi-meta">Recurring plans tracked</span>
           </article>
 
           <article class="kpi-card">
@@ -350,7 +301,7 @@
           <article class="kpi-card">
             <span class="kpi-label">Total Invoices</span>
             <div class="kpi-value text-income" id="subKpiInvoices">0</div>
-            <span class="kpi-meta">Plain Invoice[] array (max 500)</span>
+            <span class="kpi-meta">Generated billing invoices</span>
           </article>
         </div>
 
@@ -360,7 +311,6 @@
             <section class="card">
               <div class="card-header">
                 <h2>Add New Subscription</h2>
-                <span class="chip">Subscription.java</span>
               </div>
               <form id="subForm" class="form-stack">
                 <label class="field">
@@ -392,7 +342,6 @@
             <section class="card">
               <div class="card-header">
                 <h2>Update Subscription Usage</h2>
-                <span class="chip">POST /api/usage</span>
               </div>
               <form id="subUsageForm" class="form-stack">
                 <div class="form-row">
@@ -412,10 +361,9 @@
             <section class="card">
               <div class="card-header">
                 <h2>Generate Recurring Invoice</h2>
-                <span class="chip">Invoice.java</span>
               </div>
               <p class="helper-text">
-                Calculates <code>price + extraUsage × RM 1.00</code> and saves to <code>data/invoices.txt</code>.
+                Calculates your monthly base price plus RM 1.00 for every unit above your usage limit.
               </p>
               <form id="subBillForm" class="form-stack">
                 <label class="field">
@@ -424,14 +372,14 @@
                 </label>
                 <label class="toggle-row">
                   <input type="checkbox" id="subSyncBudgetCheckbox" checked />
-                  <span><strong>Sync to Budget Tracker:</strong> also log this invoice as a <code>RecurringExpense</code> for your active student account</span>
+                  <span><strong>Sync to Budget Tracker:</strong> also record this invoice in your monthly expense tracker</span>
                 </label>
                 <button type="submit" class="btn btn-primary">Generate Invoice</button>
               </form>
             </section>
           </div>
 
-          <!-- Right Column: Subscription List, AI Billing Chat, Invoice History, Files -->
+          <!-- Right Column: Subscription List, AI Billing Chat, Invoice History -->
           <div class="right-col">
             <section class="card">
               <div class="card-header">
@@ -439,7 +387,6 @@
                   <h2>Subscription List &amp; Usage</h2>
                   <p class="card-sub">Click <strong>Bill</strong> to generate an invoice directly from any row</p>
                 </div>
-                <span class="chip">Plain Subscription[]</span>
               </div>
               <div class="table-wrap">
                 <table>
@@ -459,14 +406,13 @@
               </div>
             </section>
 
-            <!-- ILMU AI Subscription Assistant -->
+            <!-- AI Subscription Assistant -->
             <section class="card ai-card">
               <div class="card-header">
                 <div>
                   <h2>AI Subscription Billing Assistant</h2>
-                  <p class="card-sub" id="subAiModeLabel">Powered by AIHelper (ILMU AI + Local Fallback)</p>
+                  <p class="card-sub" id="subAiModeLabel">Ask anything about your subscriptions &amp; bills</p>
                 </div>
-                <span class="chip">POST /api/ai</span>
               </div>
 
               <div class="quick-prompts" id="subQuickPrompts">
@@ -491,7 +437,6 @@
             <section class="card">
               <div class="card-header">
                 <h2>Invoice History</h2>
-                <span class="chip">Plain Invoice[]</span>
               </div>
               <div class="table-wrap">
                 <table>
@@ -507,27 +452,6 @@
                 </table>
               </div>
             </section>
-
-            <!-- Live Subscription File I/O Inspector -->
-            <section class="card">
-              <div class="card-header">
-                <div>
-                  <h2>Subscriptions File I/O Inspector</h2>
-                  <p class="card-sub">Direct preview of <code>data/subscriptions.txt</code> &amp; <code>data/invoices.txt</code></p>
-                </div>
-                <button type="button" class="btn btn-secondary" id="refreshSubFilesBtn">Reload .txt Preview</button>
-              </div>
-              <div class="file-grid">
-                <div>
-                  <div class="file-label">data/subscriptions.txt</div>
-                  <pre id="subsFilePreview" class="code-box">Loading...</pre>
-                </div>
-                <div>
-                  <div class="file-label">data/invoices.txt</div>
-                  <pre id="invoicesFilePreview" class="code-box">Loading...</pre>
-                </div>
-              </div>
-            </section>
           </div>
         </div>
       </div> <!-- end #subscriptionsModule -->
@@ -539,12 +463,12 @@
         <article class="kpi-card balance-card">
           <span class="kpi-label">Students Tracked</span>
           <div class="kpi-value" id="adminStudentCount">0</div>
-          <span class="kpi-meta">Polymorphic User[] (StudentUser + AdminUser)</span>
+          <span class="kpi-meta">Active student accounts</span>
         </article>
         <article class="kpi-card">
           <span class="kpi-label">Total Stored Records</span>
           <div class="kpi-value" id="adminTxCount">0</div>
-          <span class="kpi-meta">Plain Transaction[] array entries</span>
+          <span class="kpi-meta">Total recorded transactions</span>
         </article>
         <article class="kpi-card">
           <span class="kpi-label">Campus Total Income</span>
@@ -562,7 +486,7 @@
         <section class="card">
           <div class="card-header">
             <h2>Student Budget Overview</h2>
-            <span class="chip">AdminUser Role</span>
+            <span class="chip">Admin View</span>
           </div>
           <div class="table-wrap">
             <table>
@@ -584,7 +508,7 @@
           <div class="card-header">
             <div>
               <h2>Exported Campus Report</h2>
-              <p class="card-sub">Automatically written to <code>data/campus_report.txt</code></p>
+              <p class="card-sub">Campus-wide student spending summary</p>
             </div>
             <button type="button" class="btn btn-primary" id="exportReportBtn">Refresh &amp; Export Report</button>
           </div>
@@ -600,7 +524,7 @@
       <div class="card-header">
         <div>
           <h2 id="newProfileTitle">Create Your Student Profile</h2>
-          <p class="card-sub">Starts fresh at RM 0.00 and saves to <code>data/users.txt</code></p>
+          <p class="card-sub">Starts fresh at RM 0.00 with zero records</p>
         </div>
         <button type="button" class="alert-close" id="closeNewProfileBtn" aria-label="Close">&times;</button>
       </div>
@@ -625,6 +549,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=4"></script>
+  <script src="/app.js?v=5"></script>
 </body>
 </html>

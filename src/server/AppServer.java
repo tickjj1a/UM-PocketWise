@@ -277,7 +277,7 @@ public class AppServer {
 
                 sendJson(exchange, 201,
                         "{\"ok\":true,\"message\":\"Saved transaction " + created.getId()
-                                + " to data/transactions.txt\",\"transaction\":" + created.toJson() + "}");
+                                + "\",\"transaction\":" + created.toJson() + "}");
             } catch (InvalidAmountException ex) {
                 sendJson(exchange, 400, errorJson("InvalidAmountException", ex.getMessage()));
             } catch (BudgetExceededException ex) {
@@ -296,8 +296,7 @@ public class AppServer {
                 Transaction removed = manager.deleteTransaction(id);
                 storage.saveTransactions(manager);
                 sendJson(exchange, 200,
-                        "{\"ok\":true,\"message\":\"Deleted " + removed.getId()
-                                + " and shifted plain array + updated data/transactions.txt\"}");
+                        "{\"ok\":true,\"message\":\"Deleted transaction " + removed.getId() + "\"}");
             } catch (TransactionNotFoundException ex) {
                 sendJson(exchange, 404, errorJson("TransactionNotFoundException", ex.getMessage()));
             }
@@ -481,7 +480,7 @@ public class AppServer {
                 sendJson(exchange, 201,
                         "{\"ok\":true,\"message\":\"Added subscription #" + created.getId()
                                 + " (" + Transaction.escapeJson(created.getCustomerName())
-                                + ") to data/subscriptions.txt\",\"id\":" + created.getId()
+                                + ")\",\"id\":" + created.getId()
                                 + ",\"subscription\":" + created.toJson() + "}");
             } catch (InvalidAmountException ex) {
                 sendJson(exchange, 400, errorJson("InvalidAmountException", ex.getMessage()));
