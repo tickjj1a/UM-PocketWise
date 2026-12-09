@@ -58,8 +58,8 @@
       select.appendChild(opt);
     });
 
-    $("storageStatusText").textContent =
-      `Java Plain Array: ${data.summary.totalStoredTransactions} / ${data.summary.maxCapacity} records`;
+    const txCount = Array.isArray(data.transactions) ? data.transactions.length : 0;
+    $("storageStatusText").textContent = `${txCount} ${txCount === 1 ? "record" : "records"}`;
 
     const isAdmin = data.activeUser && data.activeUser.role === "ADMIN";
     $("studentView").classList.toggle("hidden", isAdmin);
